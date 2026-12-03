@@ -1,0 +1,332 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "invoiceNumber": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "subject": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "payeeVatNumber": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "invoiceDate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "dueDate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "netAmount": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "taxAmount": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "totalAmount": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "paidAmount": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "unpaidAmount": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "payeeId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "creationDate": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedDate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "refCode": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "PENDING_PAYMENT",
+        "PAYMENT_IN_PROCESS",
+        "PAID",
+        "DELETED",
+        "DISPUTED",
+        "INTERNAL_VALUE"
+      ],
+      "type": "string"
+    },
+    "payerEntityId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "apAccountId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "incomeType": {
+      "enum": [
+        "Patents",
+        "Film&TV",
+        "Copyrights",
+        "OtherIncome",
+        null
+      ],
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "customFieldValues": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "customFieldId": {
+            "type": "string"
+          },
+          "valueType": {
+            "enum": [
+              "TEXT",
+              "LIST"
+            ],
+            "type": "string"
+          },
+          "valuesIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unitPrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "netAmount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "taxAmount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "totalAmount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "taxCodeId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expenseAccountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customFieldValues": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "customFieldId": {
+                  "type": "string"
+                },
+                "valueType": {
+                  "enum": [
+                    "TEXT",
+                    "LIST"
+                  ],
+                  "type": "string"
+                },
+                "valuesIds": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "value": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "links": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "properties": {
+          "rel": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

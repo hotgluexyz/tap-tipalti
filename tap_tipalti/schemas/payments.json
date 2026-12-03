@@ -1,0 +1,366 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "batchId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "payeeId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "payerEntityId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "refCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "providerTransactionRefCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "eWalletMessage": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "bankingMessage": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "emailSubject": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "submissionDate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "scheduledDate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "valueDate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "transactionCompletionDate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "paymentMethod": {
+      "enum": [
+        "NO_PAYMENT_METHOD",
+        "PAY_PAL",
+        "WIRE_TRANSFER",
+        "PAYONEER",
+        "ACH",
+        "CHECK",
+        "E_CHECK",
+        "HOLD_MY_PAYMENTS",
+        "CUSTOM",
+        "INTERCASH",
+        "CARD",
+        "STABLECOIN",
+        "INTERNAL_VALUE"
+      ],
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "PAID",
+        "REJECTED",
+        "SCHEDULED",
+        "SUBMITTED",
+        "DEFERRED",
+        "DEFERRED_INTERNAL",
+        "CANCELED",
+        "CLEARED",
+        "FRAUD_REVIEW",
+        "PENDING_PAYER_FUNDS",
+        "PENDING_APPROVAL",
+        "PENDING_ACH_FUNDS",
+        "PROCESSING",
+        "COMPLIANCE_REVIEW",
+        "SENT_TO_PAYEE",
+        "INTERNAL_VALUE"
+      ],
+      "type": "string"
+    },
+    "detailedStatus": {
+      "enum": [
+        "PAID",
+        "REJECTED",
+        "SCHEDULED",
+        "SUBMITTED",
+        "DEFERRED",
+        "DEFERRED_INTERNAL",
+        "CANCELED",
+        "CLEARED",
+        "FRAUD_REVIEW",
+        "PENDING_PAYER_FUNDS",
+        "PENDING_APPROVAL",
+        "PENDING_ACH_FUNDS",
+        "PROCESSING",
+        "COMPLIANCE_REVIEW",
+        "SENT_TO_PAYEE",
+        "INTERNAL_VALUE",
+        null
+      ],
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "payeePaidAmount": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "payerWithdrawAmount": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "amountSubmitted": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "payeeReceivedAmountInPayerAccountCurrency": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "fees": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "FX",
+              "TRANSACTION",
+              "PROVIDER",
+              "LIFTING",
+              "NET_NOW",
+              "INTERNAL_VALUE"
+            ],
+            "type": "string"
+          },
+          "entityType": {
+            "enum": [
+              "PAYEE",
+              "PAYER",
+              "INTERNAL_VALUE"
+            ],
+            "type": "string"
+          },
+          "amount": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number"
+              },
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "exchangeRates": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "SUBMITTED_CURRENCY_TO_PAYEE_CURRENCY",
+              "SUBMITTED_CURRENCY_TO_PAYER_ACCOUNT_CURRENCY",
+              "INTERNAL_VALUE"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "tax": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "region": {
+          "enum": [
+            "US",
+            "INTERNAL_VALUE"
+          ],
+          "type": "string"
+        },
+        "usTaxInfo": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "withholdingAmount": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "amount": {
+                  "type": "number"
+                },
+                "currency": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "taxWithholdingRate": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "treatyCountryCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "incomeTypes": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "customFieldValues": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "customFieldId": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
