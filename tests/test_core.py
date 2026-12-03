@@ -4,6 +4,7 @@ import json
 import logging
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
+from unittest.mock import Mock
 
 import jsonschema
 import pytest
@@ -133,9 +134,10 @@ def test_token_transport_timeout_and_persisted_expiry(tmp_path):
     )
     before = datetime.now(timezone.utc).timestamp()
     assert tap.authenticator.auth_headers["Authorization"] == "Bearer test-token"
+    after = datetime.now(timezone.utc).timestamp()
     persisted = json.loads(config_file.read_text())
     assert persisted["access_token"] == "test-token"
-    assert before + 3599 <= persisted["expires_in"] <= before + 3601
+    assert int(before) + 3600 <= persisted["expires_in"] <= int(after) + 3600
     assert tap.authenticator.is_token_valid()
 
 
@@ -147,7 +149,11 @@ def test_retry_limit_and_retry_after(status, expected_attempts, header, monkeypa
     monkeypatch.setattr("tap_tipalti.client.time.sleep", waits.append)
     monkeypatch.setattr("tap_tipalti.client.random.uniform", lambda a, b: 0.25)
     if header in ("http-date", "asctime"):
-        future = datetime.now(timezone.utc) + timedelta(seconds=30)
+        now = datetime(2026, 12, 3, 12, 0, 0, 500000, tzinfo=timezone.utc)
+        clock = Mock(wraps=datetime)
+        clock.now.return_value = now
+        monkeypatch.setattr("tap_tipalti.client.datetime", clock)
+        future = now + timedelta(seconds=30)
         header = (
             format_datetime(future, usegmt=True)
             if header == "http-date"
@@ -167,8 +173,7 @@ def test_retry_limit_and_retry_after(status, expected_attempts, header, monkeypa
     if header in ("7", "invalid"):
         assert waits == [7.0 if header == "7" else 0.25] * (expected_attempts - 1)
     else:
-        assert len(waits) == expected_attempts - 1
-        assert all(28 <= wait <= 30 for wait in waits)
+        assert waits == [29.5] * (expected_attempts - 1)
 
 
 @pytest.mark.parametrize("select_fields", [True, False])
