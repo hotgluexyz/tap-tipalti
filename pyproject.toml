@@ -61,6 +61,9 @@ deps = [
     "mypy>=1.19.1",
     "ty>=0.0.18",
     "types-requests",
+    "types-jsonschema",
+    "pytest>=9",
+    "responses>=0.26",
 ]
 commands = [
     [ "mypy", { replace = "posargs", default = [ "tap_tipalti", "tests" ], extend = true } ],

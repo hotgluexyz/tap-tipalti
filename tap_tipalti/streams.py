@@ -11,6 +11,13 @@ from tap_tipalti.client import TipaltiStream
 SCHEMAS = Path(__file__).parent / "schemas"
 
 
+class InvoiceContext(dict):
+    """Keep embedded lines out of SDK lifecycle and metric log representations."""
+
+    def __repr__(self):
+        return repr({"invoice_id": self["invoice_id"]})
+
+
 class PayeesStream(TipaltiStream):
     name = "payees"
     path = "/payees"
@@ -24,7 +31,7 @@ class InvoicesStream(TipaltiStream):
     schema_filepath = SCHEMAS / "invoices.json"
 
     def get_child_context(self, record, context):
-        return {"invoice_id": record["id"], "lines": record["lines"]}
+        return InvoiceContext(invoice_id=record["id"], lines=record["lines"])
 
 
 class InvoiceLinesStream(Stream):
@@ -32,8 +39,7 @@ class InvoiceLinesStream(Stream):
 
     name = "invoice_lines"
     parent_stream_type = InvoicesStream
-    primary_keys: ClassVar[list[str]] = ["invoice_id", "id"]
-    state_partitioning_keys: ClassVar[list[str]] = []
+    primary_keys = ["invoice_id", "id"]  # noqa: RUF012 - SDK class default, not ClassVar.
     schema: ClassVar[dict] = json.loads((SCHEMAS / "invoice_lines.json").read_text())
 
     def _get_state_partition_context(self, context):
@@ -82,7 +88,7 @@ class CustomFieldValueOptionsStream(TipaltiStream):
     name = "custom_field_value_options"
     path = "/custom-fields/{custom_field_id}/value-options"
     parent_stream_type = CustomFieldsStream
-    primary_keys: ClassVar[list[str]] = ["custom_field_id", "id"]
+    primary_keys = ["custom_field_id", "id"]  # noqa: RUF012 - SDK class default, not ClassVar.
     schema_filepath = SCHEMAS / "custom_field_value_options.json"
 
     def _get_state_partition_context(self, context):
@@ -95,6 +101,7 @@ class CustomFieldValueOptionsStream(TipaltiStream):
             yield from super().get_records(context)
 
     def post_process(self, row, context=None):
+        assert context is not None  # Options are always requested through their parent field.
         return {**row, "custom_field_id": context["custom_field_id"]}
 
 

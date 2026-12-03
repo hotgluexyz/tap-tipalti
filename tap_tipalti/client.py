@@ -5,16 +5,19 @@ import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from functools import wraps
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
 from hotglue_singer_sdk.exceptions import RetriableAPIError
 from hotglue_singer_sdk.streams import RESTStream
 
+if TYPE_CHECKING:
+    from tap_tipalti.tap import TapTipalti
+
 
 class TipaltiStream(RESTStream):
+    _tap: "TapTipalti"
     records_jsonpath = "$.items[*]"
-    primary_keys: ClassVar[list[str]] = ["id"]
-    replication_key = None
+    primary_keys = ["id"]  # noqa: RUF012 - SDK class default also supports instance writes.
 
     @property
     def url_base(self):
@@ -57,13 +60,16 @@ class TipaltiStream(RESTStream):
                             try:
                                 delay = max(0, float(retry_after))
                             except ValueError:
-                                delay = max(
-                                    0,
-                                    (
-                                        parsedate_to_datetime(retry_after)
-                                        - datetime.now(timezone.utc)
-                                    ).total_seconds(),
-                                )
+                                try:
+                                    retry_date = parsedate_to_datetime(retry_after)
+                                except ValueError:
+                                    pass  # Malformed headers retain the jitter delay.
+                                else:
+                                    if retry_date.tzinfo is None:
+                                        retry_date = retry_date.replace(tzinfo=timezone.utc)
+                                    delay = max(
+                                        0, (retry_date - datetime.now(timezone.utc)).total_seconds()
+                                    )
                     self.logger.warning("Retrying %s in %.1f seconds", self.name, delay)
                     time.sleep(delay)
 

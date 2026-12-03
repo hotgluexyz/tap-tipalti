@@ -1,6 +1,9 @@
 """Tests standard tap features using the built-in SDK tests library."""
 
 import json
+import logging
+from datetime import datetime, timedelta, timezone
+from email.utils import format_datetime
 
 import jsonschema
 import pytest
@@ -55,8 +58,9 @@ def test_catalog_schemas_and_stream_keys():
 
 
 @responses.activate
-def test_paginated_invoices_preserve_null_dates_and_coded_decimal_lines(capsys):
+def test_paginated_invoices_preserve_null_dates_and_coded_decimal_lines(capsys, caplog):
     """The emitted Singer contract must retain legacy bills and their coding."""
+    caplog.set_level(logging.INFO)
     tap = TapTipalti(config=SAMPLE_CONFIG)
     catalog = tap.catalog_dict
     for stream in catalog["streams"]:
@@ -111,25 +115,60 @@ def test_paginated_invoices_preserve_null_dates_and_coded_decimal_lines(capsys):
     states = [m["value"] for m in messages if m["type"] == "STATE"]
     assert states
     assert "invoice-1" not in json.dumps(states)
+    assert "Beginning full_table sync of 'invoice_lines'" in caplog.text
+    assert "record_count" in caplog.text
+    for sensitive in ("Consulting", "25.875", "engineering"):
+        assert sensitive not in caplog.text
+
+
+@responses.activate
+def test_token_transport_timeout_and_persisted_expiry(tmp_path):
+    config_file = tmp_path / "config.json"
+    config_file.write_text(json.dumps(SAMPLE_CONFIG))
+    tap = TapTipalti(config=config_file)
+    responses.post(
+        "https://sso.sandbox.tipalti.com/connect/token",
+        match=[responses.matchers.request_kwargs_matcher({"timeout": (10, 60)})],
+        json={"access_token": "test-token", "expires_in": 3600},
+    )
+    before = datetime.now(timezone.utc).timestamp()
+    assert tap.authenticator.auth_headers["Authorization"] == "Bearer test-token"
+    persisted = json.loads(config_file.read_text())
+    assert persisted["access_token"] == "test-token"
+    assert before + 3599 <= persisted["expires_in"] <= before + 3601
+    assert tap.authenticator.is_token_valid()
 
 
 @pytest.mark.parametrize("status,expected_attempts", [(429, 5), (403, 1)])
+@pytest.mark.parametrize("header", ["7", "invalid", "http-date", "asctime"])
 @responses.activate
-def test_retry_limit_and_retry_after(status, expected_attempts, monkeypatch):
+def test_retry_limit_and_retry_after(status, expected_attempts, header, monkeypatch):
     waits = []
     monkeypatch.setattr("tap_tipalti.client.time.sleep", waits.append)
+    monkeypatch.setattr("tap_tipalti.client.random.uniform", lambda a, b: 0.25)
+    if header in ("http-date", "asctime"):
+        future = datetime.now(timezone.utc) + timedelta(seconds=30)
+        header = (
+            format_datetime(future, usegmt=True)
+            if header == "http-date"
+            else future.strftime("%a %b %d %H:%M:%S %Y")
+        )
     responses.post(
         "https://sso.sandbox.tipalti.com/connect/token",
         json={"access_token": "test-token", "expires_in": 3600},
     )
     responses.get(
-        "https://api-sb.tipalti.com/api/v1/payees", status=status, headers={"Retry-After": "7"}
+        "https://api-sb.tipalti.com/api/v1/payees", status=status, headers={"Retry-After": header}
     )
     tap = TapTipalti(config=SAMPLE_CONFIG)
     with pytest.raises(RetriableAPIError if status == 429 else FatalAPIError):
         list(tap.streams["payees"].get_records(None))
     assert len(responses.calls) - 1 == expected_attempts
-    assert waits == [7.0] * (expected_attempts - 1)
+    if header in ("7", "invalid"):
+        assert waits == [7.0 if header == "7" else 0.25] * (expected_attempts - 1)
+    else:
+        assert len(waits) == expected_attempts - 1
+        assert all(28 <= wait <= 30 for wait in waits)
 
 
 @pytest.mark.parametrize("select_fields", [True, False])
