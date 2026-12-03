@@ -1,0 +1,290 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "refCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "preferredPayerEntityId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "BLOCKED",
+        "SUSPENDED",
+        "BLOCKED_BY_TIPALTI",
+        "INTERNAL_VALUE",
+        null
+      ],
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "statusChangeDateTimeUTC": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "statusReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "entityType": {
+      "enum": [
+        "INDIVIDUAL",
+        "COMPANY",
+        "INTERNAL_VALUE",
+        null
+      ],
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isAccountClosed": {
+      "type": "boolean"
+    },
+    "isPayable": {
+      "type": "boolean"
+    },
+    "unpayableReasons": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "lastChangeDateTimeUTC": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "apAccountId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "paymentTermId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "contactInformation": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "email": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "firstName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "middleName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lastName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "companyName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "alias": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "address": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "address2": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "city": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "zip": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stateProvinceCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "beneficiaryCountryCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "paymentCountryCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "phone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "phoneCountryCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "countryOfBirthCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dateOfBirth": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "languageCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "paymentMethod": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "paymentMethodType": {
+          "enum": [
+            "NO_PAYMENT_METHOD",
+            "PAYPAL",
+            "WIRE_TRANSFER",
+            "ACH",
+            "CHECK",
+            "E_CHECK",
+            "HOLD_MY_PAYMENTS",
+            "CUSTOM",
+            "INTERCASH",
+            "CARD",
+            "STABLECOIN",
+            "INTERNAL_VALUE"
+          ],
+          "type": "string"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "paymentMethodInformation": {
+          "type": ["object", "null"],
+          "properties": {
+            "nameOnCheck": {"type": ["string", "null"]},
+            "address": {"type": ["string", "null"]},
+            "city": {"type": ["string", "null"]},
+            "zip": {"type": ["string", "null"]},
+            "stateCode": {"type": ["string", "null"]}
+          }
+        }
+      }
+    },
+    "customFieldValues": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "customFieldId": {
+            "type": "string"
+          },
+          "valueType": {
+            "enum": [
+              "TEXT",
+              "LIST"
+            ],
+            "type": "string"
+          },
+          "valuesIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

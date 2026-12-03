@@ -1,0 +1,93 @@
+{
+  "type": "object",
+  "properties": {
+    "invoice_id": {"type": "string"},
+    "id": {
+      "type": "string"
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "quantity": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "unitPrice": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "netAmount": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "taxAmount": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "totalAmount": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "taxCodeId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "expenseAccountId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "customFieldValues": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "customFieldId": {
+            "type": "string"
+          },
+          "valueType": {
+            "enum": [
+              "TEXT",
+              "LIST"
+            ],
+            "type": "string"
+          },
+          "valuesIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

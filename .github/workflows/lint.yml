@@ -1,0 +1,40 @@
+name: Lint
+
+on:
+  pull_request:
+    paths:
+      - 'tap_tipalti/**'
+      - 'tests/**'
+      - 'ruff.toml'
+      - 'pyproject.toml'
+      - '.github/workflows/lint.yml'
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install tox
+        run: uv tool install tox --with tox-uv
+
+      - name: Run lint
+        run: tox -e lint
+
+      - name: Install tap and test dependencies
+        run: |
+          uv venv --python 3.10 --seed .venv
+          uv pip install --python .venv/bin/python -e . pytest responses
+
+      - name: Run tests
+        run: .venv/bin/python -m pytest tests -q

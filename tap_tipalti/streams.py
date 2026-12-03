@@ -1,0 +1,104 @@
+"""Tipalti resources. Schemas are resolved from Tipalti's published OpenAPI."""
+
+import json
+from pathlib import Path
+from typing import ClassVar
+
+from hotglue_singer_sdk import Stream
+
+from tap_tipalti.client import TipaltiStream
+
+SCHEMAS = Path(__file__).parent / "schemas"
+
+
+class PayeesStream(TipaltiStream):
+    name = "payees"
+    path = "/payees"
+    schema_filepath = SCHEMAS / "payees.json"
+
+
+class InvoicesStream(TipaltiStream):
+    name = "invoices"
+    path = "/invoices"
+    # Sandbox invoices may have null updatedDate. A date filter would omit them.
+    schema_filepath = SCHEMAS / "invoices.json"
+
+    def get_child_context(self, record, context):
+        return {"invoice_id": record["id"], "lines": record["lines"]}
+
+
+class InvoiceLinesStream(Stream):
+    """Reuse complete embedded lines, avoiding one API request per invoice."""
+
+    name = "invoice_lines"
+    parent_stream_type = InvoicesStream
+    primary_keys: ClassVar[list[str]] = ["invoice_id", "id"]
+    state_partitioning_keys: ClassVar[list[str]] = []
+    schema: ClassVar[dict] = json.loads((SCHEMAS / "invoice_lines.json").read_text())
+
+    def _get_state_partition_context(self, context):
+        # Full-table child records need no bookmarks or invoice payloads in state.
+        return None
+
+    def get_records(self, context):
+        for line in context["lines"]:
+            yield {**line, "invoice_id": context["invoice_id"]}
+
+
+class GlAccountsStream(TipaltiStream):
+    name = "gl_accounts"
+    path = "/gl-accounts"
+    schema_filepath = SCHEMAS / "gl_accounts.json"
+
+
+class PaymentTermsStream(TipaltiStream):
+    name = "payment_terms"
+    path = "/payment-terms"
+    schema_filepath = SCHEMAS / "payment_terms.json"
+
+
+class PaymentsStream(TipaltiStream):
+    name = "payments"
+    path = "/payments"
+    schema_filepath = SCHEMAS / "payments.json"
+
+
+class PayerEntitiesStream(TipaltiStream):
+    name = "payer_entities"
+    path = "/payer-entities"
+    schema_filepath = SCHEMAS / "payer_entities.json"
+
+
+class CustomFieldsStream(TipaltiStream):
+    name = "custom_fields"
+    path = "/custom-fields"
+    schema_filepath = SCHEMAS / "custom_fields.json"
+
+    def get_child_context(self, record, context):
+        return {"custom_field_id": record["id"], "value_type": record["valueType"]}
+
+
+class CustomFieldValueOptionsStream(TipaltiStream):
+    name = "custom_field_value_options"
+    path = "/custom-fields/{custom_field_id}/value-options"
+    parent_stream_type = CustomFieldsStream
+    primary_keys: ClassVar[list[str]] = ["custom_field_id", "id"]
+    schema_filepath = SCHEMAS / "custom_field_value_options.json"
+
+    def _get_state_partition_context(self, context):
+        # Full-table metadata needs no per-field bookmarks.
+        return None
+
+    def get_records(self, context):
+        # TEXT fields have no selectable options; do not call their options endpoint.
+        if context["value_type"] == "LIST":
+            yield from super().get_records(context)
+
+    def post_process(self, row, context=None):
+        return {**row, "custom_field_id": context["custom_field_id"]}
+
+
+class TaxCodesStream(TipaltiStream):
+    name = "tax_codes"
+    path = "/tax-codes"
+    schema_filepath = SCHEMAS / "tax_codes.json"

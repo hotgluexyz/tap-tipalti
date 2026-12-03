@@ -1,0 +1,66 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "externalId": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "PAYMENT",
+          "PAYEE",
+          "INVOICE",
+          "PURCHASE_ORDER",
+          "INTERNAL_VALUE"
+        ],
+        "type": "string"
+      }
+    },
+    "valueType": {
+      "enum": [
+        "TEXT",
+        "LIST"
+      ],
+      "type": "string"
+    },
+    "isActive": {
+      "type": "boolean"
+    },
+    "attributes": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "enum": [
+              "SUB_RESOURCE",
+              "TEXT_FIELD_FORMAT",
+              "IS_MANDATORY",
+              "INTERNAL_VALUE"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

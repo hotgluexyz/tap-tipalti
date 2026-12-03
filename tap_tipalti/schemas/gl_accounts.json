@@ -1,0 +1,88 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "externalId": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "currency": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isClosed": {
+      "type": "boolean"
+    },
+    "report1099Type": {
+      "enum": [
+        "NON_APPLICABLE",
+        "MISC1",
+        "MISC2",
+        "MISC3",
+        "MISC4",
+        "MISC5",
+        "MISC6",
+        "MISC7",
+        "MISC8",
+        "MISC9",
+        "MISC10",
+        "MISC11",
+        "MISC12",
+        "MISC13",
+        "MISC14",
+        "MISC15A",
+        "MISC15B",
+        "MISC15",
+        "MISC16",
+        "MISC17",
+        "MISC18",
+        "NEC1",
+        "NEC2",
+        "NEC3",
+        null
+      ],
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "category": {
+      "enum": [
+        "AP_ACCOUNT",
+        "BANK",
+        "CREDIT_CARD",
+        "EXPENSE",
+        "OTHER",
+        "INTERNAL_VALUE"
+      ],
+      "type": "string"
+    },
+    "erpAccountType": {
+      "type": "string"
+    },
+    "payerEntityIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

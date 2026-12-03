@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "externalId": {
+      "type": "string"
+    },
+    "isActive": {
+      "type": "boolean"
+    },
+    "payerEntityIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "value": {
+      "type": "string"
+    },
+    "custom_field_id": {
+      "type": "string"
+    }
+  }
+}
