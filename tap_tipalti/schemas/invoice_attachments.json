@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "invoice_id": {"type": "string"},
+    "ref_code": {"type": "string"},
+    "file_name": {"type": ["string", "null"]},
+    "file_size": {"type": ["integer", "null"]},
+    "content": {"type": "string", "description": "Base64-encoded file content."}
+  }
+}

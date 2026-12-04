@@ -10,6 +10,7 @@ from tap_tipalti.streams import (
     CustomFieldsStream,
     CustomFieldValueOptionsStream,
     GlAccountsStream,
+    InvoiceAttachmentsStream,
     InvoiceLinesStream,
     InvoicesStream,
     PayeesStream,
@@ -40,6 +41,14 @@ class TapTipalti(Tap):
             "token_url", th.StringType, default="https://sso.sandbox.tipalti.com/connect/token"
         ),
         th.Property("page_size", th.IntegerType, default=100),
+        # invoice_attachments needs the Payer SOAP API; without these it emits nothing.
+        th.Property("payer_name", th.StringType),
+        th.Property("soap_api_key", th.StringType),
+        th.Property(
+            "soap_url",
+            th.StringType,
+            default="https://api.sandbox.tipalti.com/v14/PayerFunctions.asmx",
+        ),
     ).to_dict()
     config_jsonschema["properties"]["page_size"].update(minimum=1, maximum=200)
 
@@ -63,6 +72,7 @@ class TapTipalti(Tap):
                 PayeesStream,
                 InvoicesStream,
                 InvoiceLinesStream,
+                InvoiceAttachmentsStream,
                 GlAccountsStream,
                 PaymentTermsStream,
                 PaymentsStream,

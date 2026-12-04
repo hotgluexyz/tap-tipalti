@@ -7,6 +7,7 @@ from typing import ClassVar
 from hotglue_singer_sdk import Stream
 
 from tap_tipalti.client import TipaltiStream
+from tap_tipalti.soap import get_payee_invoice_file
 
 SCHEMAS = Path(__file__).parent / "schemas"
 
@@ -31,7 +32,9 @@ class InvoicesStream(TipaltiStream):
     schema_filepath = SCHEMAS / "invoices.json"
 
     def get_child_context(self, record, context):
-        return InvoiceContext(invoice_id=record["id"], lines=record["lines"])
+        return InvoiceContext(
+            invoice_id=record["id"], ref_code=record.get("refCode"), lines=record["lines"]
+        )
 
 
 class InvoiceLinesStream(Stream):
@@ -49,6 +52,32 @@ class InvoiceLinesStream(Stream):
     def get_records(self, context):
         for line in context["lines"]:
             yield {**line, "invoice_id": context["invoice_id"]}
+
+
+class InvoiceAttachmentsStream(Stream):
+    """Invoice files are only available from the Payer SOAP API, one call per bill."""
+
+    name = "invoice_attachments"
+    parent_stream_type = InvoicesStream
+    primary_keys = ["invoice_id"]  # noqa: RUF012 - SDK class default, not ClassVar.
+    schema: ClassVar[dict] = json.loads((SCHEMAS / "invoice_attachments.json").read_text())
+
+    def _get_state_partition_context(self, context):
+        return None
+
+    def get_records(self, context):
+        if not (self.config.get("payer_name") and self.config.get("soap_api_key")):
+            return
+        if not context["ref_code"]:
+            return
+        file = get_payee_invoice_file(
+            self.config["soap_url"],
+            self.config["payer_name"],
+            self.config["soap_api_key"],
+            context["ref_code"],
+        )
+        if file:
+            yield {"invoice_id": context["invoice_id"], "ref_code": context["ref_code"], **file}
 
 
 class GlAccountsStream(TipaltiStream):

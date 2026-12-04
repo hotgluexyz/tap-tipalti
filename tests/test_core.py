@@ -1,5 +1,7 @@
 """Tests standard tap features using the built-in SDK tests library."""
 
+import hashlib
+import hmac
 import json
 import logging
 from datetime import datetime, timedelta, timezone
@@ -48,12 +50,14 @@ def test_catalog_schemas_and_stream_keys():
         "custom_fields",
         "custom_field_value_options",
         "tax_codes",
+        "invoice_attachments",
     }
     for stream in tap.catalog_dict["streams"]:
         jsonschema.Draft7Validator.check_schema(stream["schema"])
         expected_keys = {
             "invoice_lines": ["invoice_id", "id"],
             "custom_field_value_options": ["custom_field_id", "id"],
+            "invoice_attachments": ["invoice_id"],
         }.get(stream["stream"], ["id"])
         assert stream["key_properties"] == expected_keys
 
@@ -324,3 +328,75 @@ def test_payments_and_metadata_preserve_relationships_and_options(select_fields,
         {**option, "custom_field_id": parent} for parent, option in options
     ]
     assert "department" not in json.dumps([m for m in messages if m["type"] == "STATE"])
+
+
+def soap_file_result(code, file_name=None, content=None):
+    file = f"<FileName>{file_name}</FileName><FileSize>3</FileSize><File>{content}</File>"
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body>'
+        '<GetPayeeInvoiceFileResponse xmlns="http://Tipalti.org/"><GetPayeeInvoiceFileResult>'
+        f"<errorMessage>{code}</errorMessage><errorCode>{code}</errorCode>"
+        f"{file if content else '<FileSize>0</FileSize>'}"
+        "</GetPayeeInvoiceFileResult></GetPayeeInvoiceFileResponse></soap:Body></soap:Envelope>"
+    )
+
+
+@responses.activate
+def test_invoice_attachments_read_files_from_soap(capsys, monkeypatch):
+    """Bills with a file emit it once; bills without a file or ref code emit nothing."""
+    monkeypatch.setattr("tap_tipalti.soap.time.time", lambda: 1764850000.7)
+    config = {**SAMPLE_CONFIG, "payer_name": "Payer & Co", "soap_api_key": "soap-secret"}
+    tap = TapTipalti(config=config)
+    catalog = tap.catalog_dict
+    for stream in catalog["streams"]:
+        for metadata in stream["metadata"]:
+            if not metadata["breadcrumb"]:
+                metadata["metadata"]["selected"] = stream["stream"] == "invoice_attachments"
+    tap = TapTipalti(config=config, catalog=catalog)
+    responses.post(
+        "https://sso.sandbox.tipalti.com/connect/token",
+        json={"access_token": "test-token", "expires_in": 3600},
+    )
+    responses.get(
+        "https://api-sb.tipalti.com/api/v1/invoices",
+        json={
+            "pageInfo": {"hasNextPage": False},
+            "items": [
+                {"id": "invoice-1", "refCode": "ref-1", "lines": []},
+                {"id": "invoice-2", "refCode": "ref-2", "lines": []},
+                {"id": "invoice-3", "refCode": None, "lines": []},
+            ],
+        },
+    )
+    soap_url = "https://api.sandbox.tipalti.com/v14/PayerFunctions.asmx"
+    responses.post(soap_url, body=soap_file_result("OK", "INV-10482.pdf", "JVBERg=="))
+    responses.post(soap_url, body=soap_file_result("InvoiceFileNotFound"))
+    tap.sync_all()
+    messages = [json.loads(s) for s in capsys.readouterr().out.splitlines()]
+    assert [m["record"] for m in messages if m["type"] == "RECORD"] == [
+        {
+            "invoice_id": "invoice-1",
+            "ref_code": "ref-1",
+            "file_name": "INV-10482.pdf",
+            "file_size": 3,
+            "content": "JVBERg==",
+        }
+    ]
+    soap_calls = [c.request for c in responses.calls if c.request.url == soap_url]
+    assert len(soap_calls) == 2
+    expected_key = hmac.new(b"soap-secret", b"Payer & Co1764850000", hashlib.sha256).hexdigest()
+    body = soap_calls[0].body
+    assert isinstance(body, bytes)
+    body = body.decode()
+    assert "<payerName>Payer &amp; Co</payerName><timestamp>1764850000</timestamp>" in body
+    assert f"<key>{expected_key}</key><invoiceRefCode>ref-1</invoiceRefCode>" in body
+
+
+@responses.activate
+def test_invoice_attachments_fail_on_soap_errors():
+    responses.post("https://soap.test", body=soap_file_result("EncryptionKeyFailedValidation"))
+    from tap_tipalti.soap import get_payee_invoice_file
+
+    with pytest.raises(ValueError, match="EncryptionKeyFailedValidation"):
+        get_payee_invoice_file("https://soap.test", "Payer", "key", "ref-1")
