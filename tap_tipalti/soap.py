@@ -2,12 +2,13 @@
 
 import hashlib
 import hmac
-import random
 from time import sleep, time
 from xml.etree import ElementTree
 from xml.sax.saxutils import escape
 
 import requests
+
+from tap_tipalti.client import retry_delay
 
 NS = "http://Tipalti.org/"
 ATTEMPTS = 5
@@ -42,16 +43,12 @@ def get_payee_invoice_file(url, payer_name, api_key, ref_code):
         except (requests.ConnectionError, requests.Timeout):
             if attempt == ATTEMPTS - 1:
                 raise
-            sleep(random.uniform(0, 2 ** (attempt + 1)))
+            sleep(retry_delay(None, attempt))
             continue
         if response.status_code == 429 or response.status_code >= 500:
             if attempt == ATTEMPTS - 1:
                 response.raise_for_status()
-            retry_after = response.headers.get("Retry-After", "")
-            if retry_after.isdigit():
-                sleep(int(retry_after))
-            else:
-                sleep(random.uniform(0, 2 ** (attempt + 1)))
+            sleep(retry_delay(response, attempt))
             continue
         break
     response.raise_for_status()

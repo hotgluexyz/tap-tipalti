@@ -410,13 +410,14 @@ def test_invoice_attachments_retry_transient_soap_failures_with_fresh_signatures
     monkeypatch.setattr("tap_tipalti.soap.time", lambda: next(clock))
     sleeps = []
     monkeypatch.setattr("tap_tipalti.soap.sleep", sleeps.append)
-    responses.post("https://soap.test", status=503, headers={"Retry-After": "7"})
+    retry_at = format_datetime(datetime.now(timezone.utc) + timedelta(seconds=30), usegmt=True)
+    responses.post("https://soap.test", status=503, headers={"Retry-After": retry_at})
     responses.post("https://soap.test", body=soap_file_result("OK", "a.pdf", "JVBERg=="))
 
     assert get_payee_invoice_file("https://soap.test", "Payer", "key", "ref-1")["content"] == (
         "JVBERg=="
     )
-    assert sleeps == [7]
+    assert len(sleeps) == 1 and 25 < sleeps[0] <= 30
     bodies = [b for c in responses.calls if isinstance(b := c.request.body, bytes)]
     assert len(bodies) == 2
     keys = [
