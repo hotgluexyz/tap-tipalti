@@ -345,7 +345,7 @@ def soap_file_result(code, file_name=None, content=None):
 @responses.activate
 def test_invoice_attachments_read_files_from_soap(capsys, monkeypatch):
     """Bills with a file emit it once; bills without a file or ref code emit nothing."""
-    monkeypatch.setattr("tap_tipalti.soap.time.time", lambda: 1764850000.7)
+    monkeypatch.setattr("tap_tipalti.soap.time", lambda: 1764850000.7)
     config = {**SAMPLE_CONFIG, "payer_name": "Payer & Co", "soap_api_key": "soap-secret"}
     tap = TapTipalti(config=config)
     catalog = tap.catalog_dict
@@ -400,3 +400,26 @@ def test_invoice_attachments_fail_on_soap_errors():
 
     with pytest.raises(ValueError, match="EncryptionKeyFailedValidation"):
         get_payee_invoice_file("https://soap.test", "Payer", "key", "ref-1")
+
+
+@responses.activate
+def test_invoice_attachments_retry_transient_soap_failures_with_fresh_signatures(monkeypatch):
+    from tap_tipalti.soap import get_payee_invoice_file
+
+    clock = iter([1000.0, 1007.0])
+    monkeypatch.setattr("tap_tipalti.soap.time", lambda: next(clock))
+    sleeps = []
+    monkeypatch.setattr("tap_tipalti.soap.sleep", sleeps.append)
+    responses.post("https://soap.test", status=503, headers={"Retry-After": "7"})
+    responses.post("https://soap.test", body=soap_file_result("OK", "a.pdf", "JVBERg=="))
+
+    assert get_payee_invoice_file("https://soap.test", "Payer", "key", "ref-1")["content"] == (
+        "JVBERg=="
+    )
+    assert sleeps == [7]
+    bodies = [b for c in responses.calls if isinstance(b := c.request.body, bytes)]
+    assert len(bodies) == 2
+    keys = [
+        hmac.new(b"key", f"Payer{t}".encode(), hashlib.sha256).hexdigest() for t in (1000, 1007)
+    ]
+    assert [f"<key>{k}</key>".encode() in b for k, b in zip(keys, bodies)] == [True, True]

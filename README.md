@@ -71,12 +71,14 @@ Required: `client_id`, `client_secret`. Optional:
 * `payer_name`, `soap_api_key`: Payer SOAP API credentials for `invoice_attachments`.
   The key is the Hub's master API key (Administration → API integration → API keys);
   the payer name must match the Hub exactly. Without both, the stream emits nothing.
-* `soap_url`: defaults to `https://api.sandbox.tipalti.com/v14/PayerFunctions.asmx`.
+* `soap_url`: defaults to `https://api.sandbox.tipalti.com/v14/PayerFunctions.asmx`;
+  production uses `https://api.tipalti.com/v14/PayerFunctions.asmx`.
 
 Tipalti's REST API cannot download bill files, so `invoice_attachments` makes one
 SOAP call per invoice by `refCode` and emits the file as base64 `content` with its
 `file_name` and `file_size`. Bills without a file emit nothing. Other SOAP errors fail
-the sync. Select the stream only when attachments are needed.
+the sync; HTTP 429, 5xx and connection errors retry like REST requests, re-signing
+each attempt. Select the stream only when attachments are needed.
 
 Direct standalone testing uses OAuth client credentials, with no refresh token or
 browser consent. Set `_refresh_token_via_hg_api` to `false` in standalone configs.
