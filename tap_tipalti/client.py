@@ -14,6 +14,25 @@ if TYPE_CHECKING:
     from tap_tipalti.tap import TapTipalti
 
 
+def retry_delay(response, attempt):
+    """Honor Retry-After (seconds or HTTP-date); otherwise use jittered backoff."""
+    delay = random.uniform(0, 2 ** (attempt + 1))
+    retry_after = response.headers.get("Retry-After") if response is not None else None
+    if retry_after:
+        try:
+            delay = max(0, float(retry_after))
+        except ValueError:
+            try:
+                retry_date = parsedate_to_datetime(retry_after)
+            except ValueError:
+                pass  # Malformed headers retain the jitter delay.
+            else:
+                if retry_date.tzinfo is None:
+                    retry_date = retry_date.replace(tzinfo=timezone.utc)
+                delay = max(0, (retry_date - datetime.now(timezone.utc)).total_seconds())
+    return delay
+
+
 class TipaltiStream(RESTStream):
     _tap: "TapTipalti"
     records_jsonpath = "$.items[*]"
@@ -53,23 +72,8 @@ class TipaltiStream(RESTStream):
                 except self.backoff_exceptions() as error:
                     if attempt == 4:
                         raise
-                    delay = random.uniform(0, 2 ** (attempt + 1))
-                    if isinstance(error, RetriableAPIError) and error.response is not None:
-                        retry_after = error.response.headers.get("Retry-After")
-                        if retry_after:
-                            try:
-                                delay = max(0, float(retry_after))
-                            except ValueError:
-                                try:
-                                    retry_date = parsedate_to_datetime(retry_after)
-                                except ValueError:
-                                    pass  # Malformed headers retain the jitter delay.
-                                else:
-                                    if retry_date.tzinfo is None:
-                                        retry_date = retry_date.replace(tzinfo=timezone.utc)
-                                    delay = max(
-                                        0, (retry_date - datetime.now(timezone.utc)).total_seconds()
-                                    )
+                    response = error.response if isinstance(error, RetriableAPIError) else None
+                    delay = retry_delay(response, attempt)
                     self.logger.warning("Retrying %s in %.1f seconds", self.name, delay)
                     time.sleep(delay)
 
